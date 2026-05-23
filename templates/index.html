@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASL Sign Language Translator</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: rgba(255,255,255,0.08);
+    --accent: #7c6ff7;
+    --accent2: #50e3c2;
+    --text: #e8e8f0;
+    --muted: #6b6b85;
+    --success: #50e3c2;
+    --warn: #f7a740;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { font-family: 'Space Mono', monospace; font-size: 17px; letter-spacing: -0.02em; }
+  .logo span { color: var(--accent); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success);
+                box-shadow: 0 0 8px var(--success); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── Main layout ── */
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 0;
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 28px 24px;
+    width: 100%;
+  }
+
+  /* ── Camera panel ── */
+  .cam-panel {
+    padding-right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .cam-container {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    aspect-ratio: 16/9;
+  }
+  #cam-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .cam-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  /* Corner brackets */
+  .corner { position: absolute; width: 24px; height: 24px; border-color: var(--accent); border-style: solid; }
+  .corner.tl { top: 12px; left: 12px;  border-width: 2px 0 0 2px; }
+  .corner.tr { top: 12px; right: 12px; border-width: 2px 2px 0 0; }
+  .corner.bl { bottom: 12px; left: 12px;  border-width: 0 0 2px 2px; }
+  .corner.br { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; }
+
+  /* ── Prediction badge on cam ── */
+  .pred-badge {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 16px;
+  }
+  .pred-letter {
+    font-family: 'Space Mono', monospace;
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--accent2);
+    line-height: 1;
+    min-width: 36px;
+    text-align: center;
+  }
+  .pred-meta { display: flex; flex-direction: column; gap: 4px; }
+  .conf-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .conf-bar-wrap { width: 120px; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+  .conf-bar { height: 100%; border-radius: 2px; background: var(--accent2); transition: width 0.15s ease; }
+  .conf-pct { font-size: 12px; color: var(--text); font-family: 'Space Mono', monospace; }
+
+  /* Auto-timer ring */
+  .auto-ring {
+    position: absolute;
+    bottom: 16px; right: 16px;
+    width: 56px; height: 56px;
+  }
+  .auto-ring svg { transform: rotate(-90deg); }
+  .auto-ring circle { fill: none; stroke-width: 4; }
+  .ring-bg  { stroke: rgba(255,255,255,0.1); }
+  .ring-fg  { stroke: var(--accent2); stroke-linecap: round;
+              transition: stroke-dashoffset 0.2s linear; }
+  .auto-label {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-family: 'Space Mono', monospace;
+    color: var(--muted);
+    transform: none;
+  }
+
+  /* ── Sentence box ── */
+  .sentence-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+  }
+  .sentence-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--muted); margin-bottom: 10px;
+  }
+  #sentence-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    color: var(--text);
+    min-height: 36px;
+    word-break: break-word;
+    letter-spacing: 0.06em;
+  }
+  #sentence-text:empty::after {
+    content: "Start signing to build a sentence...";
+    color: var(--muted);
+    font-size: 15px;
+    font-family: 'Inter', sans-serif;
+  }
+  .cursor {
+    display: inline-block; width: 2px; height: 22px;
+    background: var(--accent); margin-left: 3px;
+    animation: blink 1s infinite; vertical-align: middle;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* ── Controls ── */
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text); cursor: pointer;
+    font-size: 13px; font-family: 'Inter', sans-serif;
+    transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.add  { border-color: rgba(80,227,194,0.3); }
+  .btn.add:hover { background: rgba(80,227,194,0.08); color: var(--accent2); border-color: var(--accent2); }
+  .btn.speak { border-color: rgba(124,111,247,0.3); }
+  .btn.speak:hover { background: rgba(124,111,247,0.08); color: var(--accent); border-color: var(--accent); }
+  .btn.del:hover { border-color: #f74040; color: #f74040; }
+  .kbd { font-family: 'Space Mono', monospace; font-size: 10px;
+         background: rgba(255,255,255,0.06); border-radius: 4px; padding: 1px 5px; }
+
+  /* ── Right panel ── */
+  .right-panel { display: flex; flex-direction: column; gap: 16px; }
+
+  .panel-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+  }
+  .panel-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--muted); margin-bottom: 14px;
+  }
+
+  /* Probability bars */
+  .prob-list { display: flex; flex-direction: column; gap: 8px; }
+  .prob-item { display: flex; align-items: center; gap: 10px; }
+  .prob-letter { font-family: 'Space Mono', monospace; font-size: 13px; width: 18px; color: var(--text); }
+  .prob-bar-wrap { flex: 1; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+  .prob-bar { height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.2s ease; }
+  .prob-pct { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); width: 38px; text-align: right; }
+
+  /* Alphabet reference */
+  .alpha-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+  }
+  .alpha-cell {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 4px;
+    text-align: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    transition: all 0.1s;
+  }
+  .alpha-cell.active {
+    background: rgba(80,227,194,0.12);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  /* Stats row */
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .stat-val { font-family: 'Space Mono', monospace; font-size: 24px; font-weight: 700; color: var(--text); }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  /* Footer */
+  footer {
+    text-align: center; padding: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ASL<span>.</span>translate</div>
+  <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)">
+    <div class="status-dot"></div>
+    Live
+  </div>
+</header>
+
+<main>
+  <!-- Camera + sentence -->
+  <div class="cam-panel">
+    <div class="cam-container">
+      <img id="cam-img" src="" alt="Camera feed">
+      <div class="cam-overlay">
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+      </div>
+
+      <!-- Prediction badge -->
+      <div class="pred-badge">
+        <div class="pred-letter" id="pred-letter">?</div>
+        <div class="pred-meta">
+          <span class="conf-label">Confidence</span>
+          <div class="conf-bar-wrap">
+            <div class="conf-bar" id="conf-bar" style="width:0%"></div>
+          </div>
+          <span class="conf-pct" id="conf-pct">0%</span>
+        </div>
+      </div>
+
+      <!-- Auto-ring -->
+      <div class="auto-ring" id="auto-ring" style="opacity:0">
+        <svg viewBox="0 0 56 56" width="56" height="56">
+          <circle class="ring-bg" cx="28" cy="28" r="24"/>
+          <circle class="ring-fg" id="ring-circle" cx="28" cy="28" r="24"
+                  stroke-dasharray="150.8" stroke-dashoffset="150.8"/>
+        </svg>
+        <div class="auto-label">AUTO</div>
+      </div>
+    </div>
+
+    <!-- Sentence -->
+    <div class="sentence-box">
+      <div class="sentence-label">Sentence</div>
+      <div id="sentence-text"></div>
+      <span class="cursor"></span>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <button class="btn add" onclick="doAction('add')">
+        ＋ Add letter <span class="kbd">SPACE</span>
+      </button>
+      <button class="btn add" onclick="doAction('space')">
+        ⎵ Space
+      </button>
+      <button class="btn del" onclick="doAction('delete')">
+        ← Delete <span class="kbd">BACK</span>
+      </button>
+      <button class="btn speak" onclick="speakSentence()">
+        ▶ Speak <span class="kbd">ENTER</span>
+      </button>
+      <button class="btn del" onclick="doAction('clear')">
+        ✕ Clear
+      </button>
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="right-panel">
+
+    <!-- Stats -->
+    <div class="panel-card">
+      <div class="panel-title">Session</div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-val" id="stat-letters">0</div>
+          <div class="stat-lbl">Letters typed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-conf">—</div>
+          <div class="stat-lbl">Avg confidence</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top probabilities -->
+    <div class="panel-card">
+      <div class="panel-title">Top predictions</div>
+      <div class="prob-list" id="prob-list">
+        <div style="color:var(--muted);font-size:13px">Waiting for hand...</div>
+      </div>
+    </div>
+
+    <!-- Alphabet reference -->
+    <div class="panel-card">
+      <div class="panel-title">Alphabet reference</div>
+      <div class="alpha-grid" id="alpha-grid">
+        <!-- filled by JS -->
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  MediaPipe Hands · TensorFlow · ASL Alphabet · Real-time inference
+</footer>
+
+<script>
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+// Build alphabet grid
+const grid = document.getElementById("alpha-grid");
+LETTERS.forEach(l => {
+  const cell = document.createElement("div");
+  cell.className = "alpha-cell";
+  cell.id = "alpha-" + l;
+  cell.textContent = l;
+  grid.appendChild(cell);
+});
+
+// State
+let confHistory = [];
+let letterCount  = 0;
+let currentLetter = "?";
+
+// ── SSE stream ────────────────────────────────────────────────────────────────
+const evtSource = new EventSource("/stream");
+evtSource.onmessage = (e) => {
+  const data = JSON.parse(e.data);
+
+  // Camera frame
+  document.getElementById("cam-img").src = "data:image/jpeg;base64," + data.frame;
+
+  // Prediction
+  const letter = data.pred;
+  currentLetter = letter;
+  document.getElementById("pred-letter").textContent = letter;
+  document.getElementById("conf-bar").style.width = data.conf + "%";
+  document.getElementById("conf-pct").textContent  = data.conf + "%";
+
+  // Color feedback
+  const color = data.conf >= 70 ? "var(--accent2)" : "var(--muted)";
+  document.getElementById("pred-letter").style.color = color;
+
+  // Alphabet highlight
+  LETTERS.forEach(l => {
+    document.getElementById("alpha-" + l).classList.remove("active");
+  });
+  if (letter !== "?" && LETTERS.includes(letter)) {
+    document.getElementById("alpha-" + letter).classList.add("active");
+  }
+
+  // Auto ring
+  const ring = document.getElementById("auto-ring");
+  const circle = document.getElementById("ring-circle");
+  const circumference = 150.8;
+  if (data.auto > 0) {
+    ring.style.opacity = "1";
+    circle.style.strokeDashoffset = circumference * (1 - data.auto);
+  } else {
+    ring.style.opacity = "0";
+    circle.style.strokeDashoffset = circumference;
+  }
+
+  // Sentence
+  const prev = document.getElementById("sentence-text").textContent;
+  document.getElementById("sentence-text").textContent = data.sentence;
+  if (data.sentence.length > prev.length) letterCount++;
+  document.getElementById("stat-letters").textContent = data.sentence.replace(/\s/g,"").length;
+
+  // Top probs
+  if (Object.keys(data.top_probs).length > 0) {
+    confHistory.push(data.conf);
+    if (confHistory.length > 50) confHistory.shift();
+    const avg = Math.round(confHistory.reduce((a,b)=>a+b,0)/confHistory.length);
+    document.getElementById("stat-conf").textContent = avg + "%";
+
+    const list = document.getElementById("prob-list");
+    list.innerHTML = "";
+    Object.entries(data.top_probs).forEach(([k, v]) => {
+      list.innerHTML += `
+        <div class="prob-item">
+          <span class="prob-letter">${k}</span>
+          <div class="prob-bar-wrap"><div class="prob-bar" style="width:${v}%"></div></div>
+          <span class="prob-pct">${v}%</span>
+        </div>`;
+    });
+  }
+};
+
+// ── Actions ───────────────────────────────────────────────────────────────────
+async function doAction(action) {
+  const res = await fetch("/action", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({action, letter: currentLetter})
+  });
+  const data = await res.json();
+  document.getElementById("sentence-text").textContent = data.sentence;
+}
+
+function speakSentence() {
+  const text = document.getElementById("sentence-text").textContent;
+  if (!text.trim()) return;
+  window.speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.rate = 0.9;
+  window.speechSynthesis.speak(utt);
+}
+
+// Keyboard shortcuts
+document.addEventListener("keydown", e => {
+  if (e.code === "Space")      { e.preventDefault(); doAction("add"); }
+  if (e.code === "Backspace")  { doAction("delete"); }
+  if (e.code === "Enter")      { speakSentence(); }
+  if (e.key === "c")           { doAction("clear"); }
+});
+</script>
+</body>
+</html>

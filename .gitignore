@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+data/landmarks.csv
+model/asl_model.pkl
+model/label_encoder.pkl
+model/scaler.pkl
+model/classes.json
+model/*.png
+.DS_Store
+venv/
