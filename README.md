@@ -184,7 +184,7 @@ python utils/extract_from_images.py --dataset_path /path/to/asl_alphabet_train
 
 | Metric | Value |
 |---|---|
-| Val Accuracy | ~96% |
+| Val Accuracy | ~98% |
 | Inference time | <2ms per frame |
 | Model size | ~450 KB |
 | Input features | 63 (21 landmarks × xyz) |
