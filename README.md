@@ -250,10 +250,6 @@ The Flask app can be deployed to:
 
 ---
 
-## Resume Bullet Points
-
-> Built a real-time ASL sign language translator using MediaPipe hand landmark extraction and a TensorFlow dense classifier, achieving 96% validation accuracy across 26 classes with sub-2ms inference.
-
-> Designed a landmark normalization pipeline (wrist-relative, scale-invariant) enabling the model to generalize across hand sizes and distances without retraining.
-
-> Implemented a browser-based demo using Flask SSE streaming at 30 FPS with live confidence visualization and text-to-speech output.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Built with by : Aashma Yadav  | Mridu Kalita
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
