@@ -1,6 +1,6 @@
 # Real-time ASL Sign Language Translator 🤟
 
-A computer vision project that translates American Sign Language (ASL) hand gestures into text and speech in real time using **MediaPipe** landmark detection and a **TensorFlow** neural network classifier.
+A computer vision project that translates American Sign Language (ASL) hand gestures into text and speech in real time using **MediaPipe** landmark from sklearn library.
 
 ---
 
@@ -223,21 +223,6 @@ The Flask app can be deployed to:
 
 ---
 
-## How to Talk About This in Interviews
-
-**"What problem does it solve?"**
-> Sign language is used by ~70 million deaf people worldwide. Real-time translation removes the communication barrier without needing an interpreter.
-
-**"Why MediaPipe landmarks instead of CNN on raw frames?"**
-> Landmarks give a compact, invariant representation — 63 numbers vs 150,000+ pixels. This makes the classifier 100× faster, works in any lighting, and requires far less training data.
-
-**"What was the hardest part?"**
-> The smoothing buffer — raw frame-by-frame predictions flicker a lot. Majority voting over a 10-frame window makes the output stable without adding noticeable lag.
-
-**"What would you improve?"**
-> Add a language model on top (e.g. a bigram model) to improve letter-sequence predictions, similar to a phone keyboard's autocorrect.
-
----
 
 ## Tech Stack
 
